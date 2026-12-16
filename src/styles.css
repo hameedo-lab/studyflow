@@ -63,3 +63,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe
 .top { display: flex; justify-content: space-between; align-items: center; flex: 1 1 100%; }
 .top .title { flex: 1 1 auto; }
 .add { margin-top: 16px; width: 100%; }
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; display: flex; align-items: center; gap: 12px; background: var(--paper); margin: 0 -20px 12px; padding: 8px 20px; }
+.topbar button { font: inherit; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-weight: 700; }
+.topbar span { font-weight: 700; }

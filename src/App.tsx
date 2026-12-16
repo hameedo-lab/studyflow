@@ -56,13 +56,13 @@ export default function App() {
         {tab === "subjects" && !open && (
           <>
             <h1 className="page">المواد</h1>
-            <SubjectsList data={data} onOpen={(id) => { history.pushState({ s: id }, ""); setOpenId(id); }}
+            <SubjectsList data={data} onOpen={(id) => { history.pushState({ s: id }, ""); setOpenId(id); window.scrollTo(0, 0); }}
               onAdd={(v) => setData({ ...data, subjects: [...data.subjects, { id: uid("s"), ...v, items: [] }] })} />
           </>
         )}
         {tab === "subjects" && open && (
           <>
-            <button className="back" onClick={() => history.back()}>رجوع إلى المواد</button>
+            <div className="topbar"><button aria-label="رجوع" onClick={() => history.back()}>→ رجوع</button><span>{open.name}</span></div>
             <SubjectDetail subject={open} taken={data.subjects.filter((x) => x.id !== open.id).map((x) => x.name)} onChange={update}
               onDelete={() => { setData({ ...data, subjects: data.subjects.filter((x) => x.id !== open.id) }); history.back(); }} />
           </>
