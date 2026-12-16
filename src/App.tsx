@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { loadData, saveData } from "./storage";
-import { overallProgress } from "./types";
+import { overallProgress, uid } from "./types";
 import type { AppData, Subject } from "./types";
 import { SubjectDetail, SubjectsList } from "./Subjects";
 
@@ -56,13 +56,15 @@ export default function App() {
         {tab === "subjects" && !open && (
           <>
             <h1 className="page">المواد</h1>
-            <SubjectsList data={data} onOpen={(id) => { history.pushState({ s: id }, ""); setOpenId(id); }} />
+            <SubjectsList data={data} onOpen={(id) => { history.pushState({ s: id }, ""); setOpenId(id); }}
+              onAdd={(v) => setData({ ...data, subjects: [...data.subjects, { id: uid("s"), ...v, items: [] }] })} />
           </>
         )}
         {tab === "subjects" && open && (
           <>
             <button className="back" onClick={() => history.back()}>رجوع إلى المواد</button>
-            <SubjectDetail subject={open} onChange={update} />
+            <SubjectDetail subject={open} taken={data.subjects.filter((x) => x.id !== open.id).map((x) => x.name)} onChange={update}
+              onDelete={() => { setData({ ...data, subjects: data.subjects.filter((x) => x.id !== open.id) }); history.back(); }} />
           </>
         )}
       </main>
