@@ -1,23 +1,75 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { loadData, saveData } from "./storage";
+import { overallProgress } from "./types";
+import type { AppData, Subject } from "./types";
+import { SubjectDetail, SubjectsList } from "./Subjects";
+
+type Tab = "home" | "subjects";
 
 export default function App() {
+  const [data, setData] = useState<AppData | null>(null);
+  const [tab, setTab] = useState<Tab>("home");
+  const [openId, setOpenId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
+  const loaded = useRef(false);
+
+  useEffect(() => { loadData().then((d) => { loaded.current = true; setData(d); }); }, []);
+  useEffect(() => {
+    if (!data || !loaded.current) return;
+    const t = setTimeout(() => { void saveData(data); }, 300);
+    return () => clearTimeout(t);
+  }, [data]);
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
+  // The phone's back button closes the subject page instead of leaving the app.
+  useEffect(() => {
+    const onPop = () => setOpenId(null);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  if (!data) return <main className="shell"><p className="muted">جارٍ تحميل بياناتك…</p></main>;
+
+  const open = openId ? data.subjects.find((s) => s.id === openId) : undefined;
+  const update = (s: Subject) => setData({ ...data, subjects: data.subjects.map((x) => (x.id === s.id ? s : x)) });
+  const overall = overallProgress(data);
 
   return (
-    <main className="shell">
-      <header>
-        <p className="day">{now.toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" })}</p>
-        <p className="clock" dir="ltr">{now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
-      </header>
-      <section className="card">
-        <h1>StudyFlow</h1>
-        <p>التطبيق يعمل على هاتفك. هذه نسخة البنية الأساسية، والميزات تُضاف مرحلة بمرحلة.</p>
-        <p className="build">رقم النسخة: {__BUILD__}</p>
-      </section>
-    </main>
+    <div className="app">
+      <main className="shell">
+        {tab === "home" && (
+          <>
+            <header>
+              <p className="day">{now.toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" })}</p>
+              <p className="clock" dir="ltr">{now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
+            </header>
+            <section className="card">
+              <h1>تقدّمك في المنهج</h1>
+              <p className="big">{overall}%</p>
+              <span className="bar"><span style={{ width: overall + "%" }} /></span>
+              <p className="muted">{data.fileName}</p>
+            </section>
+          </>
+        )}
+        {tab === "subjects" && !open && (
+          <>
+            <h1 className="page">المواد</h1>
+            <SubjectsList data={data} onOpen={(id) => { history.pushState({ s: id }, ""); setOpenId(id); }} />
+          </>
+        )}
+        {tab === "subjects" && open && (
+          <>
+            <button className="back" onClick={() => history.back()}>رجوع إلى المواد</button>
+            <SubjectDetail subject={open} onChange={update} />
+          </>
+        )}
+      </main>
+      <nav className="tabs">
+        <button className={tab === "home" ? "on" : ""} onClick={() => { setTab("home"); setOpenId(null); }}>الرئيسية</button>
+        <button className={tab === "subjects" ? "on" : ""} onClick={() => setTab("subjects")}>المواد</button>
+      </nav>
+    </div>
   );
 }

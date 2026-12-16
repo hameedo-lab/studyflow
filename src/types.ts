@@ -1,0 +1,60 @@
+export type Status = "not_started" | "in_progress" | "done" | "needs_review";
+
+export const STATUS_LABEL: Record<Status, string> = {
+  not_started: "لم يبدأ",
+  in_progress: "قيد الدراسة",
+  done: "مكتمل",
+  needs_review: "يحتاج إلى مراجعة",
+};
+
+export interface Item {
+  id: string;
+  title: string;
+  group?: string;
+  kind: "single" | "counter";
+  status: Status;
+  percent: number | null; // used when status is in_progress; null = not entered yet
+  total?: number; // counter items
+  done?: number; // counter items
+}
+
+export interface Subject {
+  id: string;
+  name: string;
+  color: string;
+  priority: "high" | "normal";
+  items: Item[];
+}
+
+export interface AppData {
+  version: 1;
+  fileName: string;
+  subjects: Subject[];
+}
+
+/** Units of work finished vs. total for one item. */
+export function itemProgress(i: Item): { done: number; total: number } {
+  if (i.kind === "counter") return { done: i.done ?? 0, total: i.total ?? 0 };
+  if (i.status === "done" || i.status === "needs_review") return { done: 1, total: 1 };
+  if (i.status === "in_progress") return { done: (i.percent ?? 0) / 100, total: 1 };
+  return { done: 0, total: 1 };
+}
+
+export function subjectProgress(s: Subject): number {
+  return progressOf(s.items);
+}
+
+export function overallProgress(d: AppData): number {
+  return progressOf(d.subjects.flatMap((s) => s.items));
+}
+
+function progressOf(items: Item[]): number {
+  let done = 0;
+  let total = 0;
+  for (const i of items) {
+    const p = itemProgress(i);
+    done += p.done;
+    total += p.total;
+  }
+  return total === 0 ? 0 : Math.round((done / total) * 100);
+}
