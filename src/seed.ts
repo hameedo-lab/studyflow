@@ -48,5 +48,5 @@ export function seedData(): AppData {
     { id: "physics", name: "الفيزياء", color: "#4da3ff", priority: "normal", items: physics },
     { id: "chem", name: "الكيمياء", color: "#34c38f", priority: "normal", items: chapters("chem", "الفصل", 7, 1) },
   ];
-  return { version: 1, fileName: "السادس العلمي – العراق", subjects, template: seedTemplate(), tasks: [], generatedDates: [], logs: [], timer: null, examDate: null };
+  return { version: 1, fileName: "السادس العلمي – العراق", subjects, template: seedTemplate(), tasks: [], generatedDates: [], logs: [], timer: null, examDate: null, settings: { notify: false, leadMin: 5 } };
 }

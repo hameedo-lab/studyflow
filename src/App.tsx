@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { loadData, saveData } from "./storage";
 import { overallProgress, uid } from "./types";
 import type { AppData, Subject } from "./types";
 import { SubjectDetail, SubjectsList } from "./Subjects";
 import { ExamCard, NextTask, TodayStatsCard, TodayTab } from "./Today";
 import { ensureTasks, ymd } from "./schedule";
+import { SettingsTab } from "./Settings";
+import { buildPlan } from "./plan";
+import { nativeNotifications, syncNotifications } from "./notify";
 
-type Tab = "home" | "today" | "subjects";
+type Tab = "home" | "today" | "subjects" | "settings";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -15,6 +18,19 @@ export default function App() {
   const [now, setNow] = useState(new Date());
   const loaded = useRef(false);
   const todayKey = ymd(now);
+  const [info, setInfo] = useState({ scheduled: 0, error: "" });
+  // Re-schedule reminders whenever the tasks, the settings or the day change.
+  const sig = useMemo(
+    () => (data ? [data.settings.notify, data.settings.leadMin, todayKey, data.tasks.map((t) => t.id + t.date + t.start + t.end + t.status + t.title).join("|")].join("#") : ""),
+    [data?.tasks, data?.settings, todayKey],
+  );
+  useEffect(() => {
+    if (!data || !nativeNotifications()) return;
+    const plan = buildPlan(data, Date.now());
+    syncNotifications(plan)
+      .then(() => setInfo({ scheduled: plan.length, error: "" }))
+      .catch((e) => setInfo({ scheduled: 0, error: String(e?.message ?? e) }));
+  }, [sig]);
 
   useEffect(() => { loadData().then((d) => { loaded.current = true; setData(ensureTasks(d, new Date())); }); }, []);
   useEffect(() => { setData((d) => (d ? ensureTasks(d, new Date()) : d)); }, [todayKey]);
@@ -63,6 +79,7 @@ export default function App() {
           </>
         )}
         {tab === "today" && <TodayTab data={data} now={now} apply={apply} />}
+        {tab === "settings" && <SettingsTab data={data} apply={apply} info={info} />}
         {tab === "subjects" && !open && (
           <>
             <h1 className="page">المواد</h1>
@@ -82,6 +99,7 @@ export default function App() {
         <button className={tab === "home" ? "on" : ""} onClick={() => go("home")}>الرئيسية</button>
         <button className={tab === "today" ? "on" : ""} onClick={() => go("today")}>اليوم</button>
         <button className={tab === "subjects" ? "on" : ""} onClick={() => go("subjects")}>المواد</button>
+        <button className={tab === "settings" ? "on" : ""} onClick={() => go("settings")}>الإعدادات</button>
       </nav>
     </div>
   );

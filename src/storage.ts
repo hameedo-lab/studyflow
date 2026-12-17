@@ -34,5 +34,6 @@ function normalize(d: AppData): AppData {
     logs: d.logs ?? [],
     timer: d.timer ?? null,
     examDate: d.examDate ?? null,
+    settings: d.settings ?? { notify: false, leadMin: 5 },
   };
 }

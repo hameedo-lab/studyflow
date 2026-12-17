@@ -36,6 +36,7 @@ export interface AppData {
   logs: StudyLog[];
   timer: TimerState | null;
   examDate: string | null; // YYYY-MM-DD, entered by the user
+  settings: { notify: boolean; leadMin: number };
 }
 
 export type TaskKind = "study" | "break" | "review" | "free";
