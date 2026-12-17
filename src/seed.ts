@@ -1,4 +1,5 @@
 import type { AppData, Item, Subject } from "./types";
+import { seedTemplate } from "./schedule";
 
 function chapters(prefix: string, label: string, count: number, done: number, group?: string): Item[] {
   return Array.from({ length: count }, (_, k) => ({
@@ -47,5 +48,5 @@ export function seedData(): AppData {
     { id: "physics", name: "الفيزياء", color: "#4da3ff", priority: "normal", items: physics },
     { id: "chem", name: "الكيمياء", color: "#34c38f", priority: "normal", items: chapters("chem", "الفصل", 7, 1) },
   ];
-  return { version: 1, fileName: "السادس العلمي – العراق", subjects };
+  return { version: 1, fileName: "السادس العلمي – العراق", subjects, template: seedTemplate(), tasks: [], generatedDates: [], logs: [], timer: null, examDate: null };
 }

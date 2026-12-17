@@ -3,8 +3,10 @@ import { loadData, saveData } from "./storage";
 import { overallProgress, uid } from "./types";
 import type { AppData, Subject } from "./types";
 import { SubjectDetail, SubjectsList } from "./Subjects";
+import { ExamCard, NextTask, TodayStatsCard, TodayTab } from "./Today";
+import { ensureTasks, ymd } from "./schedule";
 
-type Tab = "home" | "subjects";
+type Tab = "home" | "today" | "subjects";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -12,8 +14,10 @@ export default function App() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
   const loaded = useRef(false);
+  const todayKey = ymd(now);
 
-  useEffect(() => { loadData().then((d) => { loaded.current = true; setData(d); }); }, []);
+  useEffect(() => { loadData().then((d) => { loaded.current = true; setData(ensureTasks(d, new Date())); }); }, []);
+  useEffect(() => { setData((d) => (d ? ensureTasks(d, new Date()) : d)); }, [todayKey]);
   useEffect(() => {
     if (!data || !loaded.current) return;
     const t = setTimeout(() => { void saveData(data); }, 300);
@@ -32,9 +36,11 @@ export default function App() {
 
   if (!data) return <main className="shell"><p className="muted">جارٍ تحميل بياناتك…</p></main>;
 
+  const apply = (f: (d: AppData) => AppData) => setData((d) => (d ? f(d) : d));
   const open = openId ? data.subjects.find((s) => s.id === openId) : undefined;
   const update = (s: Subject) => setData({ ...data, subjects: data.subjects.map((x) => (x.id === s.id ? s : x)) });
   const overall = overallProgress(data);
+  const go = (t: Tab) => { setTab(t); setOpenId(null); window.scrollTo(0, 0); };
 
   return (
     <div className="app">
@@ -45,6 +51,9 @@ export default function App() {
               <p className="day">{now.toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" })}</p>
               <p className="clock" dir="ltr">{now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
             </header>
+            <NextTask data={data} now={now} apply={apply} />
+            <TodayStatsCard data={data} now={now} />
+            <ExamCard data={data} now={now} apply={apply} />
             <section className="card">
               <h1>تقدّمك في المنهج</h1>
               <p className="big">{overall}%</p>
@@ -53,6 +62,7 @@ export default function App() {
             </section>
           </>
         )}
+        {tab === "today" && <TodayTab data={data} now={now} apply={apply} />}
         {tab === "subjects" && !open && (
           <>
             <h1 className="page">المواد</h1>
@@ -69,8 +79,9 @@ export default function App() {
         )}
       </main>
       <nav className="tabs">
-        <button className={tab === "home" ? "on" : ""} onClick={() => { setTab("home"); setOpenId(null); }}>الرئيسية</button>
-        <button className={tab === "subjects" ? "on" : ""} onClick={() => setTab("subjects")}>المواد</button>
+        <button className={tab === "home" ? "on" : ""} onClick={() => go("home")}>الرئيسية</button>
+        <button className={tab === "today" ? "on" : ""} onClick={() => go("today")}>اليوم</button>
+        <button className={tab === "subjects" ? "on" : ""} onClick={() => go("subjects")}>المواد</button>
       </nav>
     </div>
   );
