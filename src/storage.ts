@@ -1,7 +1,7 @@
 import { Preferences } from "@capacitor/preferences";
 import type { AppData } from "./types";
 import { seedData } from "./seed";
-import { seedTemplate } from "./schedule";
+import { normalize } from "./data-io";
 
 const KEY = "studyflow.data.v1";
 
@@ -24,16 +24,7 @@ export async function saveData(d: AppData): Promise<void> {
   await Preferences.set({ key: KEY, value: JSON.stringify(d) });
 }
 
-// Data saved by older app versions lacks the schedule fields: fill them in without touching anything else.
-function normalize(d: AppData): AppData {
-  return {
-    ...d,
-    template: d.template ?? seedTemplate(),
-    tasks: d.tasks ?? [],
-    generatedDates: d.generatedDates ?? [],
-    logs: d.logs ?? [],
-    timer: d.timer ?? null,
-    examDate: d.examDate ?? null,
-    settings: d.settings ?? { notify: false, leadMin: 5 },
-  };
+/** Keeps a copy of the current data under a separate key before it is replaced by a restore. */
+export async function keepSafetyCopy(d: AppData): Promise<void> {
+  await Preferences.set({ key: KEY + ".before-restore", value: JSON.stringify(d) });
 }

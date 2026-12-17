@@ -80,3 +80,4 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe
 .sub { font-size: 1.1rem; margin: 24px 0 8px; color: var(--muted); }
 .sel { font: inherit; color: var(--text); background: transparent; border: 1px solid var(--muted); border-radius: 10px; padding: 10px; min-height: 44px; width: 100%; margin: 6px 0 10px; }
 .card .check { margin-bottom: 4px; }
+.report { width: 100%; font: inherit; font-size: .85rem; color: var(--text); background: transparent; border: 1px solid var(--muted); border-radius: 10px; padding: 10px; margin-top: 10px; }

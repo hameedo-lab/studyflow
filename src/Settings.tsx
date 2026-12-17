@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { exactAlarmOk, nativeNotifications, openExactSettings, permission, requestPermission, scheduleTest } from "./notify";
 import type { Apply } from "./Today";
+import { buildAiExport, parseBackup } from "./data-io";
+import { copyText, shareBackup, shareText } from "./share";
+import { keepSafetyCopy } from "./storage";
 import type { AppData } from "./types";
 
 const PERM: Record<string, string> = { granted: "مسموح", denied: "مرفوض", prompt: "لم يُطلب بعد", "prompt-with-rationale": "لم يُطلب بعد" };
@@ -10,6 +13,23 @@ export function SettingsTab({ data, apply, info }: { data: AppData; apply: Apply
   const [perm, setPerm] = useState("");
   const [exact, setExact] = useState<boolean | null>(null);
   const [msg, setMsg] = useState("");
+  const [bmsg, setBmsg] = useState("");
+  const [report, setReport] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const backup = async () => { try { await shareBackup(data); setBmsg("تم تجهيز النسخة. احفظها في Drive أو الملفات أو أرسلها لنفسك."); } catch (e) { setBmsg(String((e as Error).message ?? e)); } };
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const restored = parseBackup(await file.text());
+      const n = restored.subjects.length, m = restored.tasks.length;
+      if (!confirm(`استبدال بياناتك الحالية بالنسخة الاحتياطية؟ (${n} مواد، ${m} مهمة). سيُحفظ نسخة من بياناتك الحالية قبل الاستبدال.`)) return;
+      await keepSafetyCopy(data);
+      apply(() => restored);
+      setBmsg("تمت الاستعادة.");
+    } catch (e) { setBmsg(String((e as Error).message ?? e)); }
+    if (fileRef.current) fileRef.current.value = "";
+  };
+  const act = async (f: () => Promise<void>, ok: string) => { try { await f(); setBmsg(ok); } catch (e) { setBmsg(String((e as Error).message ?? e)); } };
   const refresh = async () => {
     if (!native) return;
     try { setPerm(await permission()); setExact(await exactAlarmOk()); } catch (e) { setMsg(String(e)); }
@@ -67,6 +87,30 @@ export function SettingsTab({ data, apply, info }: { data: AppData; apply: Apply
             )}
             <div className="actions"><button className="primary" onClick={() => void test()}>إشعار تجريبي بعد 10 ثوانٍ</button></div>
             {msg && <p className="muted">{msg}</p>}
+          </>
+        )}
+      </section>
+      <section className="card">
+        <h1>النسخ الاحتياطي</h1>
+        <p className="muted">احفظ نسخة من بياناتك خارج الهاتف، فتستعيدها لو حُذف التطبيق أو تغيّر هاتفك.</p>
+        <div className="actions">
+          <button className="primary" onClick={() => void backup()}>إنشاء نسخة احتياطية</button>
+          <button onClick={() => fileRef.current?.click()}>استعادة من ملف</button>
+        </div>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void restore(e.target.files?.[0])} />
+        {bmsg && <p className="muted">{bmsg}</p>}
+      </section>
+      <section className="card">
+        <h1>تصدير تقدمي للمساعد الذكي</h1>
+        <p className="muted">ينشئ تقريرًا بمواد دراستك وتقدمك والمتأخر والساعات المتاحة. لا يُرسل شيء تلقائيًا: تراجع النص، ثم تنسخه أو تشاركه مع ChatGPT أو Claude ليبني لك جدولًا محدثًا.</p>
+        <div className="actions"><button className="primary" onClick={() => setReport(buildAiExport(data, new Date()))}>إنشاء التقرير</button></div>
+        {report && (
+          <>
+            <textarea className="report" readOnly value={report} rows={10} dir="rtl" />
+            <div className="actions">
+              <button onClick={() => void act(() => copyText(report), "تم النسخ. الصقه في المساعد الذكي.")}>نسخ</button>
+              <button onClick={() => void act(() => shareText(report), "")}>مشاركة</button>
+            </div>
           </>
         )}
       </section>
