@@ -4,13 +4,14 @@ import { deleteTask, finishTimer, fmt, hm, isLate, isStudy, minOf, overlaps, pau
 import { KIND_LABEL, TASK_STATUS_LABEL, uid } from "./types";
 import type { AppData, Task, TaskStatus } from "./types";
 import { ImportView } from "./ImportView";
+import { MakeupView } from "./Reschedule";
 
 export type Apply = (f: (d: AppData) => AppData) => void;
 const tint = (c: string) => ({ "--c": c }) as CSSProperties;
 const colorOf = (d: AppData, id: string | null) => d.subjects.find((s) => s.id === id)?.color ?? "var(--muted)";
 const byStart = (a: Task, b: Task) => toMin(a.start) - toMin(b.start);
 
-export function NextTask({ data, now, apply }: { data: AppData; now: Date; apply: Apply }) {
+export function NextTask({ data, now, apply, onResched }: { data: AppData; now: Date; apply: Apply; onResched: (id: string) => void }) {
   const today = ymd(now);
   const nm = minOf(now);
   const timer = data.timer;
@@ -44,8 +45,8 @@ export function NextTask({ data, now, apply }: { data: AppData; now: Date; apply
           <button className="primary" onClick={() => act((d, ms) => startTimer(d, task, ms))}>ابدأ الدراسة</button>
         )}
         <button onClick={() => mark("done")}>أنجزت المهمة</button>
-        <button onClick={() => mark("postponed")}>تأجيل المهمة</button>
-        <button className="danger" onClick={() => mark("missed")}>لم أستطع إنجازها</button>
+        <button onClick={() => { mark("postponed"); onResched(task.id); }}>تأجيل المهمة</button>
+        <button className="danger" onClick={() => { mark("missed"); onResched(task.id); }}>لم أستطع إنجازها</button>
       </div>
     </section>
   );
@@ -79,7 +80,7 @@ export function ExamCard({ data, now, apply }: { data: AppData; now: Date; apply
   );
 }
 
-function TaskRow({ t, data, today, apply }: { t: Task; data: AppData; today: string; apply: Apply }) {
+function TaskRow({ t, data, today, apply, onResched }: { t: Task; data: AppData; today: string; apply: Apply; onResched: (id: string) => void }) {
   return (
     <div className={t.status === "done" ? "row done" : "row"} style={tint(colorOf(data, t.subjectId))}>
       <div className="top">
@@ -91,6 +92,7 @@ function TaskRow({ t, data, today, apply }: { t: Task; data: AppData; today: str
       {isStudy(t) && t.status !== "done" && (
         <button className="link" onClick={() => apply((d) => setTaskStatus(d, t.id, "done", Date.now()))}>تمّت</button>
       )}
+      {isStudy(t) && t.status !== "done" && <button className="link" onClick={() => onResched(t.id)}>إعادة جدولة</button>}
     </div>
   );
 }
@@ -131,24 +133,28 @@ function AddTask({ data, today, apply, onClose }: { data: AppData; today: string
   );
 }
 
-export function TodayTab({ data, now, apply }: { data: AppData; now: Date; apply: Apply }) {
+export function TodayTab({ data, now, apply, onResched }: { data: AppData; now: Date; apply: Apply; onResched: (id: string) => void }) {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [showMakeup, setShowMakeup] = useState(false);
   const today = ymd(now);
   const list = data.tasks.filter((t) => t.date === today).sort(byStart);
   const makeup = data.tasks.filter((t) => t.date < today && isLate(t, today, minOf(now))).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const lateAll = data.tasks.filter((t) => isLate(t, today, minOf(now)));
+  if (showMakeup) return <MakeupView data={data} now={now} apply={apply} onClose={() => setShowMakeup(false)} />;
   if (importing) return <ImportView data={data} now={now} apply={apply} onClose={() => setImporting(false)} />;
   return (
     <>
       <h1 className="page">مهام اليوم</h1>
       <button className="add" style={{ marginTop: 0, marginBottom: 16 }} onClick={() => setImporting(true)}>استيراد جدول من نص</button>
+      {lateAll.length > 0 && <button className="add" style={{ marginTop: 0, marginBottom: 16 }} onClick={() => setShowMakeup(true)}>اقتراح جدول تعويضي ({lateAll.length} متأخرة)</button>}
       {list.length === 0 && <p className="muted">لا توجد مهام مجدولة لهذا اليوم. أضف مهامك بنفسك، مثل الاختبار الأسبوعي والمراجعة.</p>}
-      {list.map((t) => <TaskRow key={t.id} t={t} data={data} today={today} apply={apply} />)}
+      {list.map((t) => <TaskRow key={t.id} t={t} data={data} today={today} apply={apply} onResched={onResched} />)}
       {adding ? <AddTask data={data} today={today} apply={apply} onClose={() => setAdding(false)} /> : <button className="add" onClick={() => setAdding(true)}>إضافة مهمة</button>}
       {makeup.length > 0 && (
         <>
           <h2 className="sub">مهام سابقة تحتاج إلى تعويض</h2>
-          {makeup.map((t) => <TaskRow key={t.id} t={t} data={data} today={today} apply={apply} />)}
+          {makeup.map((t) => <TaskRow key={t.id} t={t} data={data} today={today} apply={apply} onResched={onResched} />)}
         </>
       )}
     </>

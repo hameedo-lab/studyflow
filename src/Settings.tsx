@@ -91,6 +91,14 @@ export function SettingsTab({ data, apply, info }: { data: AppData; apply: Apply
         )}
       </section>
       <section className="card">
+        <h1>حد الدراسة اليومي</h1>
+        <p className="muted">لا يتجاوز التطبيق هذا الحد عند توزيع المهام المتأخرة إلا بموافقتك.</p>
+        <select className="sel" value={data.settings.dailyLimitMin ?? 0} onChange={(e) => set({ dailyLimitMin: Number(e.target.value) || undefined })}>
+          <option value={0}>تلقائي (أثقل أيام جدولي)</option>
+          {[240, 300, 360, 420, 480].map((m) => <option key={m} value={m}>{m / 60} ساعات</option>)}
+        </select>
+      </section>
+      <section className="card">
         <h1>النسخ الاحتياطي</h1>
         <p className="muted">احفظ نسخة من بياناتك خارج الهاتف، فتستعيدها لو حُذف التطبيق أو تغيّر هاتفك.</p>
         <div className="actions">

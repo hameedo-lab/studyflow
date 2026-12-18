@@ -7,6 +7,7 @@ import { ExamCard, NextTask, TodayStatsCard, TodayTab } from "./Today";
 import { ensureTasks, ymd } from "./schedule";
 import { SettingsTab } from "./Settings";
 import { PlannerView } from "./Planner";
+import { RescheduleSheet } from "./Reschedule";
 import { buildPlan } from "./plan";
 import { nativeNotifications, syncNotifications } from "./notify";
 
@@ -17,6 +18,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [openId, setOpenId] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
+  const [reschedId, setReschedId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
   const loaded = useRef(false);
   const todayKey = ymd(now);
@@ -69,7 +71,7 @@ export default function App() {
               <p className="day">{now.toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" })}</p>
               <p className="clock" dir="ltr">{now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
             </header>
-            <NextTask data={data} now={now} apply={apply} />
+            <NextTask data={data} now={now} apply={apply} onResched={setReschedId} />
             <TodayStatsCard data={data} now={now} />
             <ExamCard data={data} now={now} apply={apply} />
             <section className="card">
@@ -80,7 +82,7 @@ export default function App() {
             </section>
           </>
         )}
-        {tab === "today" && <TodayTab data={data} now={now} apply={apply} />}
+        {tab === "today" && <TodayTab data={data} now={now} apply={apply} onResched={setReschedId} />}
         {tab === "settings" && <SettingsTab data={data} apply={apply} info={info} />}
         {tab === "subjects" && planning && <PlannerView data={data} apply={apply} onClose={() => setPlanning(false)} />}
         {tab === "subjects" && !planning && !open && (
@@ -98,6 +100,7 @@ export default function App() {
           </>
         )}
       </main>
+      {reschedId && <RescheduleSheet data={data} now={now} apply={apply} taskId={reschedId} onClose={() => setReschedId(null)} />}
       <nav className="tabs">
         <button className={tab === "home" ? "on" : ""} onClick={() => go("home")}>الرئيسية</button>
         <button className={tab === "today" ? "on" : ""} onClick={() => go("today")}>اليوم</button>
