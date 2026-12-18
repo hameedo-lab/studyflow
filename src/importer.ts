@@ -20,14 +20,18 @@ const norm = (s: string) =>
   s.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
-const DAYS: Record<string, number> = { الاحد: 0, الاثنين: 1, الثلاثاء: 2, الاربعاء: 3, الخميس: 4, الجمعه: 5, السبت: 6 };
+const DAYS: Record<string, number> = {
+  الاحد: 0, الاثنين: 1, الثلاثاء: 2, الاربعاء: 3, الخميس: 4, الجمعه: 5, السبت: 6,
+  sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6,
+  sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
+};
 const MONTHS: Record<string, number> = {
   "كانون الثاني": 1, يناير: 1, شباط: 2, فبراير: 2, اذار: 3, مارس: 3, نيسان: 4, ابريل: 4, ايار: 5, مايو: 5, حزيران: 6, يونيو: 6,
   تموز: 7, يوليو: 7, اب: 8, اغسطس: 8, ايلول: 9, سبتمبر: 9, "تشرين الاول": 10, اكتوبر: 10, "تشرين الثاني": 11, نوفمبر: 11, "كانون الاول": 12, ديسمبر: 12,
 };
 const ALIASES: Record<string, string[]> = {
   math: ["رياضيات", "math"], physics: ["فيزياء", "فيزيا", "physics"], chem: ["كيمياء", "كيميا", "chemistry"], bio: ["احياء", "biology"],
-  english: ["انكليزي", "انجليزي", "انكليزيه", "انجليزيه", "english"], arabic: ["عربي", "عربيه"], islamic: ["اسلاميه", "اسلامي", "دين"],
+  english: ["انكليزي", "انجليزي", "انكليزيه", "انجليزيه", "english"], arabic: ["عربي", "عربيه", "arabic"], islamic: ["اسلاميه", "اسلامي", "دين", "islamic", "religion"],
 };
 const BREAK = /(استراح|راحه|غداء|طعام|اكل|عشاء|فطور|صلاه)/;
 const FREE = /(وقت حر|فراغ|نوم)/;
@@ -89,6 +93,58 @@ function findDay(words: string[]): { idx: number; weekday: number } | null {
   return null;
 }
 
+
+const BIDI = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+/** Normalises pasted text: hidden direction marks, odd spaces, arrows and dashes, emoji, Arabic digits, AM/PM, "الساعة". */
+function clean(text: string): string {
+  return digits(text)
+    .replace(BIDI, "")
+    .replace(/[\u00A0\u202F]/g, " ")
+    .replace(/[‐‑‒–—―−→⟶➜➔←]/g, "-")
+    .replace(/：/g, ":")
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, " ")
+    .replace(/\b(?:to|until|till)\b/gi, "-")
+    .replace(/\bPM\b/gi, "م")
+    .replace(/\bAM\b/gi, "ص")
+    .replace(/(?:ال)?ساع[ةه]\s+/g, "");
+}
+
+function validRange(m: RegExpMatchArray, s: string): boolean {
+  return +m[1] <= 24 && +m[4] <= 24 && (!m[2] || +m[2] <= 59) && (!m[5] || +m[5] <= 59) &&
+    !!(m[2] || m[5] || m[3] || m[6] || /من\s*$/.test(s.slice(0, m.index)));
+}
+const allRanges = (s: string) => [...s.matchAll(new RegExp(RANGE.source, "g"))].filter((m) => validRange(m, s));
+const findRange = (s: string) => allRanges(s)[0] ?? null;
+const hasDayOrDate = (s: string) => !!findDay(s.split(/\s+/)) || !!parseDate(s, new Date()).date;
+
+/** Splits table rows (|) and lines with several time ranges into one logical line per session. */
+function logicalLines(text: string): string[] {
+  const out: string[] = [];
+  for (const raw of text.split(/\n+/)) {
+    const line = raw.trim();
+    if (!line || /^[\s|:\-]+$/.test(line)) continue; // empty line or table separator
+    if (line.includes("|")) {
+      const cells = line.split("|").map((c) => c.trim()).filter(Boolean);
+      const withRange = cells.filter((c) => findRange(c));
+      const others = cells.filter((c) => !findRange(c));
+      if (!withRange.length) { if (others.some(hasDayOrDate)) out.push(others.join(" ")); continue; } // a day row, or a table header (skipped)
+      for (const c of withRange) out.push((others.join(" ") + " " + c).trim());
+      continue;
+    }
+    const rs = allRanges(line);
+    if (rs.length >= 2) {
+      const prefix = line.slice(0, rs[0].index);
+      rs.forEach((m, i) => {
+        const seg = line.slice(m.index, i + 1 < rs.length ? rs[i + 1].index : undefined);
+        out.push(((i === 0 || hasDayOrDate(prefix)) ? prefix + " " : "") + seg);
+      });
+      continue;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
 export function parseSchedule(text: string, subjects: Subject[], template: Slot[], today: Date): ParseResult {
   const win: [number, number] = template.length
     ? [Math.min(...template.map((s) => toMin(s.start))), Math.max(...template.map((s) => toMin(s.end)))]
@@ -103,24 +159,19 @@ export function parseSchedule(text: string, subjects: Subject[], template: Slot[
   let cur: { weekday: number | null; date: string | null } = { weekday: null, date: null };
   let autoUsed = false;
 
-  for (const rawLine of digits(text).replace(/[–—−]/g, "-").replace(/：/g, ":").split(/\n+/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
+  for (const line of logicalLines(clean(text))) {
     const { date, rest: noDate } = parseDate(line, today);
     const words0 = noDate.split(/\s+/);
     const day = findDay(words0);
-    const before = noDate;
-    const mt = noDate.match(RANGE);
-    const valid = mt && +mt[1] <= 24 && +mt[4] <= 24 && (!mt[2] || +mt[2] <= 59) && (!mt[5] || +mt[5] <= 59) &&
-      (mt[2] || mt[5] || mt[3] || mt[6] || /من\s*$/.test(before.slice(0, mt.index)));
-    if (!valid) {
+    const mt = findRange(noDate);
+    if (!mt) {
       const wd = day ? day.weekday : date ? new Date(date + "T00:00:00").getDay() : null;
       const leftover = noDate.split(/\s+/).filter((w) => w && !(day && w === words0[day.idx]) && !/^(يوم|ليوم)$/.test(norm(w)) && /[\u0621-\u064Aa-z]/i.test(w));
       if ((day || date) && leftover.length <= 2) { cur = { weekday: date ? null : wd, date }; continue; } // a day or date heading
       unparsed.push(line);
       continue;
     }
-    const m = mt!;
+    const m = mt;
     const dayW = day ? day.weekday : cur.weekday;
     const rowDate = date ?? (day ? null : cur.date);
     const notes: string[] = [];
@@ -137,7 +188,7 @@ export function parseSchedule(text: string, subjects: Subject[], template: Slot[
 
     // text of the row without the time range and the day word
     const restWords = noDate.replace(m[0], " ").split(/\s+/).filter((w, i, a) => !(day && norm(w) === norm(words0[day.idx]) && a.indexOf(w) === i)).filter((w) => !/^(يوم|من)$/.test(norm(w)));
-    const restText = restWords.join(" ").replace(/^[\s,،.\-:*•)(]+|[\s,،.\-:*•)(]+$/g, "");
+    const restText = restWords.join(" ").replace(/\(\s*\)/g, " ").replace(/[|*_#>]+/g, " ").replace(/^\s*\d+[.)]\s*/, "").replace(/\s+/g, " ").replace(/^[\s,،.\-:*•)(]+|[\s,،.\-:*•)(]+$/g, "");
     const nr = norm(restText);
     let kind: TaskKind = "study";
     let subjectId: string | null = null;

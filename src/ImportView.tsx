@@ -37,7 +37,11 @@ export function ImportView({ data, now, apply, onClose }: { data: AppData; now: 
       <>
         <h1 className="page">استيراد جدول ذكي</h1>
         <p className="muted">الصق جدولك هنا، سواء كتبته بنفسك أو أعطاك إياه ChatGPT أو Claude. يُحلَّل النص على هاتفك دون إنترنت، وتراجعه قبل أي تغيير.</p>
-        <textarea className="report" rows={12} dir="rtl" placeholder={SAMPLE} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className="report" rows={12} dir="rtl" placeholder={SAMPLE} value={text} onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const pasted = e.clipboardData.getData("text");
+            if (pasted && !text.trim()) { e.preventDefault(); setText(pasted); setErr(""); setRes(parseSchedule(pasted, data.subjects, data.template, now)); }
+          }} />
         {err && <p className="err">{err}</p>}
         <div className="actions"><button className="primary" onClick={analyze}>تحليل النص</button><button onClick={onClose}>إلغاء</button></div>
       </>
@@ -56,11 +60,18 @@ export function ImportView({ data, now, apply, onClose }: { data: AppData; now: 
           {res.unparsed.map((u, i) => <span key={i} className="muted">{u}</span>)}
         </div>
       )}
-      <div className="form">
+      {rows.length === 0 && (
+        <div className="form">
+          <b>لم أستطع قراءة أي موعد.</b>
+          <span className="muted">أحتاج في كل سطر وقتًا بصيغة «من - إلى» مع اسم المادة، تحت اسم اليوم، مثل:</span>
+          <span className="muted" dir="rtl" style={{ whiteSpace: "pre-line" }}>{SAMPLE}</span>
+        </div>
+      )}
+      {rows.length > 0 && <div className="form">
         <b>طريقة الاعتماد للأيام الأسبوعية</b>
         <label className="check"><input type="radio" checked={mode === "replace"} onChange={() => setMode("replace")} />استبدال الأيام المذكورة: تُحذف مهامها المجدولة من الغد فصاعدًا وتحل محلها الجديدة</label>
         <label className="check"><input type="radio" checked={mode === "add"} onChange={() => setMode("add")} />إضافة إلى جدولي الحالي دون حذف شيء</label>
-      </div>
+      </div>}
       {rows.map((r) => {
         const label = r.date ?? (r.weekday === null ? "بدون يوم" : DAY_NAMES[r.weekday]);
         const heading = label !== last ? <h3 key={"h" + r.id}>{label}</h3> : null;
@@ -96,7 +107,7 @@ export function ImportView({ data, now, apply, onClose }: { data: AppData; now: 
       })}
       {conflicts.length > 0 && <p className="warn">⚠ تعارض في المواعيد: {conflicts.slice(0, 3).join(" | ")}</p>}
       {err && <p className="err">{err}</p>}
-      <div className="actions"><button className="primary" onClick={approve}>اعتماد الجدول</button><button onClick={() => { setRes(null); setErr(""); }}>تعديل النص</button><button onClick={onClose}>إلغاء</button></div>
+      <div className="actions">{rows.length > 0 && <button className="primary" onClick={approve}>اعتماد الجدول</button>}<button onClick={() => { setRes(null); setErr(""); }}>تعديل النص</button><button onClick={onClose}>إلغاء</button></div>
     </>
   );
 }
