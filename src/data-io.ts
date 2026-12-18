@@ -54,6 +54,8 @@ export function buildAiExport(d: AppData, now: Date): string {
     const study = slots.filter((s) => s.kind === "study" || s.kind === "review").reduce((a, s) => a + (toMin(s.end) - toMin(s.start)) * 60, 0);
     L.push(`- ${DAYS[wd]}: ${hm(study)} دراسة، من ${slots.map((s) => s.start).sort()[0]} إلى ${slots.map((s) => s.end).sort().slice(-1)[0]}`);
   }
+  const pinnedNames = (d.settings.pinned ?? []).map((id) => d.subjects.find((x) => x.id === id)?.name).filter(Boolean);
+  if (pinnedNames.length) L.push(`المواد التي أدرسها يوميًا (مثبّتة): ${pinnedNames.join("، ")}`);
   L.push("");
   L.push("تقدّم المواد:");
   for (const s of d.subjects) {

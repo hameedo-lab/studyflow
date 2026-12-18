@@ -6,6 +6,7 @@ import { SubjectDetail, SubjectsList } from "./Subjects";
 import { ExamCard, NextTask, TodayStatsCard, TodayTab } from "./Today";
 import { ensureTasks, ymd } from "./schedule";
 import { SettingsTab } from "./Settings";
+import { PlannerView } from "./Planner";
 import { buildPlan } from "./plan";
 import { nativeNotifications, syncNotifications } from "./notify";
 
@@ -15,6 +16,7 @@ export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [tab, setTab] = useState<Tab>("home");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [planning, setPlanning] = useState(false);
   const [now, setNow] = useState(new Date());
   const loaded = useRef(false);
   const todayKey = ymd(now);
@@ -56,7 +58,7 @@ export default function App() {
   const open = openId ? data.subjects.find((s) => s.id === openId) : undefined;
   const update = (s: Subject) => setData({ ...data, subjects: data.subjects.map((x) => (x.id === s.id ? s : x)) });
   const overall = overallProgress(data);
-  const go = (t: Tab) => { setTab(t); setOpenId(null); window.scrollTo(0, 0); };
+  const go = (t: Tab) => { setTab(t); setOpenId(null); setPlanning(false); window.scrollTo(0, 0); };
 
   return (
     <div className="app">
@@ -80,14 +82,15 @@ export default function App() {
         )}
         {tab === "today" && <TodayTab data={data} now={now} apply={apply} />}
         {tab === "settings" && <SettingsTab data={data} apply={apply} info={info} />}
-        {tab === "subjects" && !open && (
+        {tab === "subjects" && planning && <PlannerView data={data} apply={apply} onClose={() => setPlanning(false)} />}
+        {tab === "subjects" && !planning && !open && (
           <>
             <h1 className="page">المواد</h1>
-            <SubjectsList data={data} onOpen={(id) => { history.pushState({ s: id }, ""); setOpenId(id); window.scrollTo(0, 0); }}
+            <SubjectsList data={data} onPlan={() => { setPlanning(true); window.scrollTo(0, 0); }} onOpen={(id) => { history.pushState({ s: id }, ""); setOpenId(id); window.scrollTo(0, 0); }}
               onAdd={(v) => setData({ ...data, subjects: [...data.subjects, { id: uid("s"), ...v, items: [] }] })} />
           </>
         )}
-        {tab === "subjects" && open && (
+        {tab === "subjects" && !planning && open && (
           <>
             <div className="topbar"><button aria-label="رجوع" onClick={() => history.back()}>→ رجوع</button><span>{open.name}</span></div>
             <SubjectDetail subject={open} taken={data.subjects.filter((x) => x.id !== open.id).map((x) => x.name)} onChange={update}

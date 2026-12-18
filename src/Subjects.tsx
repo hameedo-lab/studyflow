@@ -44,10 +44,14 @@ function SubjectForm({ initial, taken, onSave, onCancel, onDelete }: {
   );
 }
 
-export function SubjectsList({ data, onOpen, onAdd }: { data: AppData; onOpen: (id: string) => void; onAdd: (v: SubjectFields) => void }) {
+export function SubjectsList({ data, onOpen, onAdd, onPlan }: { data: AppData; onOpen: (id: string) => void; onAdd: (v: SubjectFields) => void; onPlan: () => void }) {
   const [adding, setAdding] = useState(false);
+  const pinned = data.settings.pinned ?? [];
+  const stale = data.settings.planAt ? (Date.now() - new Date(data.settings.planAt + "T00:00:00").getTime()) / 86400000 >= 7 : false;
   return (
     <div className="list">
+      <button className="add" style={{ marginTop: 0 }} onClick={onPlan}>التثبيت اليومي وتوزيع المواد</button>
+      {stale && <p className="warn">مرّ أسبوع على آخر توزيع. أعد التوزيع ليناسب تقدمك الحالي.</p>}
       {data.subjects.length === 0 && <p className="muted">لا توجد مواد بعد. أضف أول مادة.</p>}
       {data.subjects.map((s) => {
         const p = subjectProgress(s);
@@ -55,6 +59,7 @@ export function SubjectsList({ data, onOpen, onAdd }: { data: AppData; onOpen: (
           <button key={s.id} className="subject" style={tint(s.color)} onClick={() => onOpen(s.id)}>
             <span className="name">
               {s.name}
+              {pinned.includes(s.id) && <em className="prio pin">مثبّتة يوميًا</em>}
               {s.priority === "high" && <em className="prio">أولوية عالية</em>}
             </span>
             <span className="pct">{p}%</span>
