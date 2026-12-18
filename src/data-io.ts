@@ -12,6 +12,7 @@ export function normalize(d: AppData): AppData {
     logs: d.logs ?? [],
     timer: d.timer ?? null,
     examDate: d.examDate ?? null,
+    snapshots: d.snapshots ?? [],
     settings: d.settings ?? { notify: false, leadMin: 5 },
   };
 }

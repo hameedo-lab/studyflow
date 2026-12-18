@@ -36,6 +36,7 @@ export interface AppData {
   logs: StudyLog[];
   timer: TimerState | null;
   examDate: string | null; // YYYY-MM-DD, entered by the user
+  snapshots: Snapshot[]; // one progress reading per day, so progress over time can be charted
   settings: { notify: boolean; leadMin: number; pinned?: string[]; planAt?: string; dailyLimitMin?: number };
 }
 
@@ -79,3 +80,5 @@ function progressOf(items: Item[]): number {
 }
 
 export const uid = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+export interface Snapshot { date: string; overall: number }

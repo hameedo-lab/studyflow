@@ -7,11 +7,12 @@ import { ExamCard, NextTask, TodayStatsCard, TodayTab } from "./Today";
 import { ensureTasks, ymd } from "./schedule";
 import { SettingsTab } from "./Settings";
 import { PlannerView } from "./Planner";
+import { StatsTab } from "./Stats";
 import { RescheduleSheet } from "./Reschedule";
 import { buildPlan } from "./plan";
 import { nativeNotifications, syncNotifications } from "./notify";
 
-type Tab = "home" | "today" | "subjects" | "settings";
+type Tab = "home" | "today" | "subjects" | "stats" | "settings";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -38,6 +39,17 @@ export default function App() {
 
   useEffect(() => { loadData().then((d) => { loaded.current = true; setData(ensureTasks(d, new Date())); }); }, []);
   useEffect(() => { setData((d) => (d ? ensureTasks(d, new Date()) : d)); }, [todayKey]);
+  const overallNow = data ? overallProgress(data) : -1;
+  useEffect(() => {
+    if (!loaded.current || overallNow < 0) return;
+    setData((d) => {
+      if (!d) return d;
+      const last = d.snapshots[d.snapshots.length - 1];
+      if (last && last.date === todayKey && last.overall === overallNow) return d;
+      const rest = last && last.date === todayKey ? d.snapshots.slice(0, -1) : d.snapshots;
+      return { ...d, snapshots: [...rest, { date: todayKey, overall: overallNow }].slice(-400) };
+    });
+  }, [overallNow, todayKey]);
   useEffect(() => {
     if (!data || !loaded.current) return;
     const t = setTimeout(() => { void saveData(data); }, 300);
@@ -83,6 +95,7 @@ export default function App() {
           </>
         )}
         {tab === "today" && <TodayTab data={data} now={now} apply={apply} onResched={setReschedId} />}
+        {tab === "stats" && <StatsTab data={data} now={now} />}
         {tab === "settings" && <SettingsTab data={data} apply={apply} info={info} />}
         {tab === "subjects" && planning && <PlannerView data={data} apply={apply} onClose={() => setPlanning(false)} />}
         {tab === "subjects" && !planning && !open && (
@@ -105,6 +118,7 @@ export default function App() {
         <button className={tab === "home" ? "on" : ""} onClick={() => go("home")}>الرئيسية</button>
         <button className={tab === "today" ? "on" : ""} onClick={() => go("today")}>اليوم</button>
         <button className={tab === "subjects" ? "on" : ""} onClick={() => go("subjects")}>المواد</button>
+        <button className={tab === "stats" ? "on" : ""} onClick={() => go("stats")}>الإحصائيات</button>
         <button className={tab === "settings" ? "on" : ""} onClick={() => go("settings")}>الإعدادات</button>
       </nav>
     </div>
