@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { deleteTask, finishTimer, fmt, hm, isLate, isStudy, minOf, overlaps, pauseTimer, resumeTimer, setTaskStatus, startTimer, timerSec, toMin, todayStats, ymd } from "./schedule";
 import { KIND_LABEL, TASK_STATUS_LABEL, uid } from "./types";
 import type { AppData, Task, TaskStatus } from "./types";
+import { ImportView } from "./ImportView";
 
 export type Apply = (f: (d: AppData) => AppData) => void;
 const tint = (c: string) => ({ "--c": c }) as CSSProperties;
@@ -132,12 +133,15 @@ function AddTask({ data, today, apply, onClose }: { data: AppData; today: string
 
 export function TodayTab({ data, now, apply }: { data: AppData; now: Date; apply: Apply }) {
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const today = ymd(now);
   const list = data.tasks.filter((t) => t.date === today).sort(byStart);
   const makeup = data.tasks.filter((t) => t.date < today && isLate(t, today, minOf(now))).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  if (importing) return <ImportView data={data} now={now} apply={apply} onClose={() => setImporting(false)} />;
   return (
     <>
       <h1 className="page">مهام اليوم</h1>
+      <button className="add" style={{ marginTop: 0, marginBottom: 16 }} onClick={() => setImporting(true)}>استيراد جدول من نص</button>
       {list.length === 0 && <p className="muted">لا توجد مهام مجدولة لهذا اليوم. أضف مهامك بنفسك، مثل الاختبار الأسبوعي والمراجعة.</p>}
       {list.map((t) => <TaskRow key={t.id} t={t} data={data} today={today} apply={apply} />)}
       {adding ? <AddTask data={data} today={today} apply={apply} onClose={() => setAdding(false)} /> : <button className="add" onClick={() => setAdding(true)}>إضافة مهمة</button>}
