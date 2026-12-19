@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { STATUS_LABEL, subjectProgress, uid } from "./types";
-import type { AppData, Item, Status, Subject } from "./types";
+import type { AppData, Item, ReviewCard, Status, Subject } from "./types";
 
 const COLORS = ["#ef6f6c", "#4da3ff", "#34c38f", "#f2b84b", "#b58cff", "#3fc1c9", "#8fd14f", "#ff8fc7"];
 const tint = (c: string) => ({ "--c": c }) as CSSProperties;
@@ -146,8 +146,8 @@ function EditRow({ item, items, onSave, onDelete, onCancel }: { item: Item; item
   );
 }
 
-export function SubjectDetail({ subject, taken, onChange, onDelete }: {
-  subject: Subject; taken: string[]; onChange: (s: Subject) => void; onDelete: () => void;
+export function SubjectDetail({ subject, taken, onChange, onDelete, reviews, onReview }: {
+  subject: Subject; taken: string[]; onChange: (s: Subject) => void; onDelete: () => void; reviews: ReviewCard[]; onReview: (i: Item) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [editSubject, setEditSubject] = useState(false);
@@ -203,6 +203,11 @@ export function SubjectDetail({ subject, taken, onChange, onDelete }: {
                 }}>
                   {(Object.keys(STATUS_LABEL) as Status[]).map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
                 </select>
+                {(i.status === "done" || i.status === "needs_review") && (
+                  reviews.find((r) => r.itemId === i.id)
+                    ? <span className="chip">المراجعة القادمة: {reviews.find((r) => r.itemId === i.id)!.due}</span>
+                    : <button className="link" onClick={() => onReview(i)}>جدولة مراجعة</button>
+                )}
                 {i.status === "in_progress" && (
                   <input type="number" inputMode="numeric" min={0} max={100} placeholder="النسبة %" value={i.percent ?? ""}
                     onChange={(e) => {

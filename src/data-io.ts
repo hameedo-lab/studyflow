@@ -13,6 +13,7 @@ export function normalize(d: AppData): AppData {
     timer: d.timer ?? null,
     examDate: d.examDate ?? null,
     snapshots: d.snapshots ?? [],
+    reviews: d.reviews ?? [],
     settings: d.settings ?? { notify: false, leadMin: 5 },
   };
 }

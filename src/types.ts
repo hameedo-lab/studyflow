@@ -36,6 +36,7 @@ export interface AppData {
   logs: StudyLog[];
   timer: TimerState | null;
   examDate: string | null; // YYYY-MM-DD, entered by the user
+  reviews: ReviewCard[]; // spaced repetition
   snapshots: Snapshot[]; // one progress reading per day, so progress over time can be charted
   settings: { notify: boolean; leadMin: number; pinned?: string[]; planAt?: string; dailyLimitMin?: number };
 }
@@ -82,3 +83,11 @@ function progressOf(items: Item[]): number {
 export const uid = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 export interface Snapshot { date: string; overall: number }
+
+export type Rating = "forgot" | "hard" | "good" | "easy";
+export interface ReviewCard {
+  id: string; subjectId: string | null; itemId?: string; title: string; note?: string;
+  interval: number; // days until the next review, after the last rating
+  due: string; // YYYY-MM-DD
+  added: string; history: { date: string; rating: Rating }[];
+}

@@ -115,3 +115,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe
 .cell.l3 { background: color-mix(in srgb, var(--accent) 80%, transparent); }
 .cell.l4 { background: var(--accent); }
 .cmp { margin: 4px 0; font-size: .85rem; }
+.rate { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.rate button { font: inherit; min-height: 64px; border-radius: 14px; border: 1px solid var(--muted); background: transparent; color: var(--text); display: grid; gap: 2px; align-content: center; }
+.rate button small { color: var(--muted); font-size: .75rem; }
+.rate .primary { background: var(--accent); border-color: var(--accent); color: #0c1424; }
+.rate .primary small { color: #0c1424; }
+.rate .danger { color: #ff7b7b; border-color: #ff7b7b; }
+.notebox { background: color-mix(in srgb, var(--muted) 15%, transparent); border-radius: 12px; padding: 12px; white-space: pre-line; }

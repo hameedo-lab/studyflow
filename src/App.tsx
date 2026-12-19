@@ -8,6 +8,8 @@ import { ensureTasks, ymd } from "./schedule";
 import { SettingsTab } from "./Settings";
 import { PlannerView } from "./Planner";
 import { StatsTab } from "./Stats";
+import { ReviewHomeCard, ReviewView } from "./Review";
+import { newCard } from "./spaced";
 import { RescheduleSheet } from "./Reschedule";
 import { buildPlan } from "./plan";
 import { nativeNotifications, syncNotifications } from "./notify";
@@ -19,6 +21,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [openId, setOpenId] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [reschedId, setReschedId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
   const loaded = useRef(false);
@@ -72,12 +75,13 @@ export default function App() {
   const open = openId ? data.subjects.find((s) => s.id === openId) : undefined;
   const update = (s: Subject) => setData({ ...data, subjects: data.subjects.map((x) => (x.id === s.id ? s : x)) });
   const overall = overallProgress(data);
-  const go = (t: Tab) => { setTab(t); setOpenId(null); setPlanning(false); window.scrollTo(0, 0); };
+  const go = (t: Tab) => { setTab(t); setOpenId(null); setPlanning(false); setReviewing(false); window.scrollTo(0, 0); };
 
   return (
     <div className="app">
       <main className="shell">
-        {tab === "home" && (
+        {reviewing && <ReviewView data={data} now={now} apply={apply} onClose={() => setReviewing(false)} />}
+        {!reviewing && tab === "home" && (
           <>
             <header>
               <p className="day">{now.toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" })}</p>
@@ -85,6 +89,7 @@ export default function App() {
             </header>
             <NextTask data={data} now={now} apply={apply} onResched={setReschedId} />
             <TodayStatsCard data={data} now={now} />
+            <ReviewHomeCard data={data} now={now} onOpen={() => { setReviewing(true); window.scrollTo(0, 0); }} />
             <ExamCard data={data} now={now} apply={apply} />
             <section className="card">
               <h1>تقدّمك في المنهج</h1>
@@ -94,21 +99,21 @@ export default function App() {
             </section>
           </>
         )}
-        {tab === "today" && <TodayTab data={data} now={now} apply={apply} onResched={setReschedId} />}
-        {tab === "stats" && <StatsTab data={data} now={now} />}
-        {tab === "settings" && <SettingsTab data={data} apply={apply} info={info} />}
-        {tab === "subjects" && planning && <PlannerView data={data} apply={apply} onClose={() => setPlanning(false)} />}
-        {tab === "subjects" && !planning && !open && (
+        {!reviewing && tab === "today" && <TodayTab data={data} now={now} apply={apply} onResched={setReschedId} />}
+        {!reviewing && tab === "stats" && <StatsTab data={data} now={now} />}
+        {!reviewing && tab === "settings" && <SettingsTab data={data} apply={apply} info={info} />}
+        {!reviewing && tab === "subjects" && planning && <PlannerView data={data} apply={apply} onClose={() => setPlanning(false)} />}
+        {!reviewing && tab === "subjects" && !planning && !open && (
           <>
             <h1 className="page">المواد</h1>
             <SubjectsList data={data} onPlan={() => { setPlanning(true); window.scrollTo(0, 0); }} onOpen={(id) => { history.pushState({ s: id }, ""); setOpenId(id); window.scrollTo(0, 0); }}
               onAdd={(v) => setData({ ...data, subjects: [...data.subjects, { id: uid("s"), ...v, items: [] }] })} />
           </>
         )}
-        {tab === "subjects" && !planning && open && (
+        {!reviewing && tab === "subjects" && !planning && open && (
           <>
             <div className="topbar"><button aria-label="رجوع" onClick={() => history.back()}>→ رجوع</button><span>{open.name}</span></div>
-            <SubjectDetail subject={open} taken={data.subjects.filter((x) => x.id !== open.id).map((x) => x.name)} onChange={update}
+            <SubjectDetail reviews={data.reviews} onReview={(it) => setData({ ...data, reviews: [...data.reviews, newCard(new Date(), open.id, `${open.name} — ${it.title}`, it.id)] })} subject={open} taken={data.subjects.filter((x) => x.id !== open.id).map((x) => x.name)} onChange={update}
               onDelete={() => { setData({ ...data, subjects: data.subjects.filter((x) => x.id !== open.id) }); history.back(); }} />
           </>
         )}
