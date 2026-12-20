@@ -122,3 +122,5 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe
 .rate .primary small { color: #0c1424; }
 .rate .danger { color: #ff7b7b; border-color: #ff7b7b; }
 .notebox { background: color-mix(in srgb, var(--muted) 15%, transparent); border-radius: 12px; padding: 12px; white-space: pre-line; }
+.opts .sel-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); font-weight: 700; }
+.opts small { display: block; }

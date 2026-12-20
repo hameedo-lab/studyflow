@@ -49,7 +49,7 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
 export const KIND_LABEL: Record<TaskKind, string> = { study: "دراسة", review: "مراجعة", break: "استراحة", free: "وقت حر" };
 
 export interface Slot { id: string; weekday: number; start: string; end: string; kind: TaskKind; subjectId: string | null; title: string }
-export interface Task { id: string; date: string; start: string; end: string; kind: TaskKind; subjectId: string | null; title: string; status: TaskStatus }
+export interface Task { id: string; date: string; start: string; end: string; kind: TaskKind; subjectId: string | null; title: string; status: TaskStatus; itemId?: string }
 export interface StudyLog { id: string; date: string; subjectId: string | null; taskId: string | null; seconds: number }
 export interface TimerState { taskId: string; subjectId: string | null; accMs: number; runningSince: number | null }
 

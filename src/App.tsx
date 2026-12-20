@@ -11,6 +11,7 @@ import { StatsTab } from "./Stats";
 import { ReviewHomeCard, ReviewView } from "./Review";
 import { newCard } from "./spaced";
 import { RescheduleSheet } from "./Reschedule";
+import { ItemPicker, ProgressSheet } from "./Link";
 import { buildPlan } from "./plan";
 import { nativeNotifications, syncNotifications } from "./notify";
 
@@ -23,6 +24,8 @@ export default function App() {
   const [planning, setPlanning] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [reschedId, setReschedId] = useState<string | null>(null);
+  const [pickId, setPickId] = useState<string | null>(null);
+  const [prog, setProg] = useState<{ taskId: string; itemId: string } | null>(null);
   const [now, setNow] = useState(new Date());
   const loaded = useRef(false);
   const todayKey = ymd(now);
@@ -87,7 +90,7 @@ export default function App() {
               <p className="day">{now.toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" })}</p>
               <p className="clock" dir="ltr">{now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
             </header>
-            <NextTask data={data} now={now} apply={apply} onResched={setReschedId} />
+            <NextTask data={data} now={now} apply={apply} onResched={setReschedId} onPick={setPickId} onProgress={(taskId, itemId) => setProg({ taskId, itemId })} />
             <TodayStatsCard data={data} now={now} />
             <ReviewHomeCard data={data} now={now} onOpen={() => { setReviewing(true); window.scrollTo(0, 0); }} />
             <ExamCard data={data} now={now} apply={apply} />
@@ -99,7 +102,7 @@ export default function App() {
             </section>
           </>
         )}
-        {!reviewing && tab === "today" && <TodayTab data={data} now={now} apply={apply} onResched={setReschedId} />}
+        {!reviewing && tab === "today" && <TodayTab data={data} now={now} apply={apply} onResched={setReschedId} onPick={setPickId} onProgress={(taskId, itemId) => setProg({ taskId, itemId })} />}
         {!reviewing && tab === "stats" && <StatsTab data={data} now={now} />}
         {!reviewing && tab === "settings" && <SettingsTab data={data} apply={apply} info={info} />}
         {!reviewing && tab === "subjects" && planning && <PlannerView data={data} apply={apply} onClose={() => setPlanning(false)} />}
@@ -119,6 +122,8 @@ export default function App() {
         )}
       </main>
       {reschedId && <RescheduleSheet data={data} now={now} apply={apply} taskId={reschedId} onClose={() => setReschedId(null)} />}
+      {pickId && <ItemPicker data={data} taskId={pickId} apply={apply} onClose={() => setPickId(null)} />}
+      {prog && <ProgressSheet data={data} taskId={prog.taskId} itemId={prog.itemId} apply={apply} onClose={() => setProg(null)} />}
       <nav className="tabs">
         <button className={tab === "home" ? "on" : ""} onClick={() => go("home")}>الرئيسية</button>
         <button className={tab === "today" ? "on" : ""} onClick={() => go("today")}>اليوم</button>

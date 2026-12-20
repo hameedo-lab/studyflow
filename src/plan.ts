@@ -17,6 +17,7 @@ const byStart = (a: Task, b: Task) => toMin(a.start) - toMin(b.start);
 
 /** The notifications to schedule for the next 48 hours, from the tasks that are still pending. */
 export function buildPlan(d: AppData, nowMs: number): Planned[] {
+  const name = (t: Task) => { const it = d.subjects.find((s) => s.id === t.subjectId)?.items.find((i) => i.id === t.itemId); return it ? `${t.title} — ${it.title}` : t.title; };
   if (!d.settings.notify) return [];
   const lead = d.settings.leadMin;
   const raw: { key: string; at: number; body: string }[] = [];
@@ -25,17 +26,17 @@ export function buildPlan(d: AppData, nowMs: number): Planned[] {
     list.forEach((t, i) => {
       const next = list[i + 1];
       if (isStudy(t) && t.status === "pending") {
-        if (lead > 0) raw.push({ key: t.id + ":pre", at: atTime(t.date, t.start) - lead * 60000, body: `بعد ${lead} ${lead <= 10 ? "دقائق" : "دقيقة"} تبدأ جلسة ${t.title}. جهّز دفترك.` });
+        if (lead > 0) raw.push({ key: t.id + ":pre", at: atTime(t.date, t.start) - lead * 60000, body: `بعد ${lead} ${lead <= 10 ? "دقائق" : "دقيقة"} تبدأ جلسة ${name(t)}. جهّز دفترك.` });
         const prev = list[i - 1];
         // When a break ends exactly as this session starts, one combined notification is sent (below) instead of two.
         const merged = prev && prev.kind === "break" && prev.end === t.start;
-        if (!merged) raw.push({ key: t.id + ":start", at: atTime(t.date, t.start), body: `بدأ وقت ${t.title}.` });
-        raw.push({ key: t.id + ":end", at: atTime(t.date, t.end), body: next && next.kind === "break" ? `انتهت جلسة ${t.title}. حان وقت الاستراحة.` : `انتهت جلسة ${t.title}.` });
+        if (!merged) raw.push({ key: t.id + ":start", at: atTime(t.date, t.start), body: `بدأ وقت ${name(t)}.` });
+        raw.push({ key: t.id + ":end", at: atTime(t.date, t.end), body: next && next.kind === "break" ? `انتهت جلسة ${name(t)}. حان وقت الاستراحة.` : `انتهت جلسة ${name(t)}.` });
       } else if (t.kind === "break") {
         const following = list.slice(i + 1).find((x) => isStudy(x) && x.status === "pending");
         if (following) {
           const direct = following.date === t.date && following.start === t.end;
-          raw.push({ key: t.id + ":end", at: atTime(t.date, t.end), body: direct ? `انتهت الاستراحة. بدأ وقت ${following.title}.` : `انتهت الاستراحة. استعد لجلسة ${following.title}.` });
+          raw.push({ key: t.id + ":end", at: atTime(t.date, t.end), body: direct ? `انتهت الاستراحة. بدأ وقت ${name(following)}.` : `انتهت الاستراحة. استعد لجلسة ${name(following)}.` });
         }
       }
     });
