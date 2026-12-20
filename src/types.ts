@@ -16,7 +16,14 @@ export interface Item {
   percent: number | null; // used when status is in_progress; null = not entered yet
   total?: number; // counter items
   done?: number; // counter items
+  lectures?: number; // lectures needed to finish this chapter
+  lecturesDone?: number;
+  hours?: number; // study hours estimated to finish it
+  target?: string; // target completion date YYYY-MM-DD
+  checks?: string[]; // ids of the subject's completion requirements already met
 }
+
+export interface Requirement { id: string; label: string }
 
 export interface Subject {
   id: string;
@@ -24,6 +31,8 @@ export interface Subject {
   color: string;
   priority: "high" | "normal";
   items: Item[];
+  requirements?: Requirement[]; // what must be done before a chapter counts as complete (editable)
+  target?: string; // target completion date for the whole subject
 }
 
 export interface AppData {

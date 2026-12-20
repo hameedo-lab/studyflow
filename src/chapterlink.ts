@@ -40,3 +40,29 @@ export function applyOutcome(d: AppData, subjectId: string, itemId: string, o: O
   });
   return { ...d, subjects };
 }
+
+// ---- completion requirements ----
+export const reqsOf = (s: Subject) => s.requirements ?? [];
+/** Requirements already met for a chapter. A chapter marked complete before requirements existed counts as having met them all. */
+export function checksOf(s: Subject, i: Item): string[] {
+  const ids = reqsOf(s).map((r) => r.id);
+  if (i.checks) return i.checks.filter((id) => ids.includes(id));
+  return i.status === "done" || i.status === "needs_review" ? ids : [];
+}
+/** Updates the met requirements; the status follows from them (all met = complete, some = in progress). */
+export function setChecks(s: Subject, itemId: string, checks: string[], review: boolean): Subject {
+  const total = reqsOf(s).length;
+  return {
+    ...s,
+    items: s.items.map((i): Item => {
+      if (i.id !== itemId || i.kind !== "single" || total === 0) return i;
+      const n = checks.length;
+      const status = n === 0 ? "not_started" : n >= total ? (review ? "needs_review" : "done") : "in_progress";
+      return { ...i, checks, status, percent: status === "in_progress" ? Math.round((n / total) * 100) : null };
+    }),
+  };
+}
+export function addLectures(d: AppData, subjectId: string, itemId: string, n: number): AppData {
+  if (!(n > 0)) return d;
+  return { ...d, subjects: d.subjects.map((s) => s.id !== subjectId ? s : { ...s, items: s.items.map((i) => i.id === itemId && i.lectures ? { ...i, lecturesDone: Math.min(i.lectures, (i.lecturesDone ?? 0) + n) } : i) }) };
+}

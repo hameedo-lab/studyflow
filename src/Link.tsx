@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { applyOutcome, setTaskItem } from "./chapterlink";
+import { addLectures, applyOutcome, checksOf, reqsOf, setChecks, setTaskItem } from "./chapterlink";
 import type { Outcome } from "./chapterlink";
 import { newCard } from "./spaced";
 import { STATUS_LABEL } from "./types";
@@ -42,15 +42,24 @@ export function ProgressSheet({ data, taskId, itemId, apply, onClose }: { data: 
   const [percent, setPercent] = useState(item?.status === "in_progress" && item.percent !== null ? String(item.percent) : "");
   const [n, setN] = useState("1");
   const [schedule, setSchedule] = useState(true);
+  const [checks, setCk] = useState<string[]>(() => (subject && item ? checksOf(subject, item) : []));
+  const [review, setReview] = useState(item?.status === "needs_review");
+  const [lecNow, setLecNow] = useState("");
   if (!task || !subject || !item) return null;
   const counter = item.kind === "counter";
+  const reqs = reqsOf(subject);
+  const useReqs = !counter && reqs.length > 0;
   const save = () => {
     const o: Outcome = counter ? { kind: "add", n: Math.max(0, Math.round(Number(n) || 0)) }
       : choice === "partial" ? { kind: "partial", percent: percent === "" ? null : Math.max(0, Math.min(100, Math.round(Number(percent)))) }
       : { kind: choice };
     apply((d) => {
-      let next = applyOutcome(d, subject.id, item.id, o);
-      if (!counter && choice === "complete" && schedule && !next.reviews.some((r) => r.itemId === item.id)) {
+      let next = useReqs
+        ? { ...d, subjects: d.subjects.map((s) => (s.id === subject.id ? setChecks(s, item.id, checks, review) : s)) }
+        : applyOutcome(d, subject.id, item.id, o);
+      next = addLectures(next, subject.id, item.id, Math.round(Number(lecNow) || 0));
+      const finishedNow = useReqs ? checks.length >= reqs.length : choice === "complete";
+      if (!counter && finishedNow && schedule && !next.reviews.some((r) => r.itemId === item.id)) {
         next = { ...next, reviews: [...next.reviews, newCard(new Date(), subject.id, `${subject.name} — ${item.title}`, item.id)] };
       }
       return next;
@@ -70,14 +79,29 @@ export function ProgressSheet({ data, taskId, itemId, apply, onClose }: { data: 
           </>
         ) : (
           <>
+            {useReqs ? (
+              <div className="checklist">
+                <p className="muted">ضع علامة على ما استوفيته من شروط الإكمال:</p>
+                {reqs.map((r) => (
+                  <label className="check" key={r.id}>
+                    <input type="checkbox" checked={checks.includes(r.id)} onChange={(e) => setCk(e.target.checked ? [...checks, r.id] : checks.filter((x) => x !== r.id))} />
+                    {r.label}
+                  </label>
+                ))}
+                <label className="check"><input type="checkbox" disabled={checks.length < reqs.length} checked={review} onChange={(e) => setReview(e.target.checked)} />يحتاج إلى مراجعة</label>
+                {checks.length >= reqs.length && <label className="check"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} />جدولة مراجعة متباعدة لهذا الموضوع</label>}
+              </div>
+            ) : (
             <div className="opts">
               {opt("partial", "ما زلت أدرسه")}
               {opt("complete", "أكملته")}
               {opt("review", "أكملته لكنه يحتاج إلى مراجعة")}
               {opt("none", "لا تغيير")}
             </div>
-            {choice === "partial" && <input className="sel" type="number" inputMode="numeric" min={0} max={100} placeholder="نسبة إنجازه تقريبًا % (اختياري)" value={percent} onChange={(e) => setPercent(e.target.value)} />}
-            {choice === "complete" && <label className="check"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} />جدولة مراجعة متباعدة لهذا الموضوع</label>}
+            )}
+            {item.lectures ? <input className="sel" type="number" inputMode="numeric" min={0} placeholder={`محاضرات شاهدتها الآن (${item.lecturesDone ?? 0} من ${item.lectures})`} value={lecNow} onChange={(e) => setLecNow(e.target.value)} /> : null}
+            {!useReqs && choice === "partial" && <input className="sel" type="number" inputMode="numeric" min={0} max={100} placeholder="نسبة إنجازه تقريبًا % (اختياري)" value={percent} onChange={(e) => setPercent(e.target.value)} />}
+            {!useReqs && choice === "complete" && <label className="check"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} />جدولة مراجعة متباعدة لهذا الموضوع</label>}
           </>
         )}
         <div className="actions"><button className="primary" onClick={save}>حفظ</button><button onClick={onClose}>تخطي</button></div>

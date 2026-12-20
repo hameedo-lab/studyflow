@@ -4,7 +4,7 @@ import { overallProgress, uid } from "./types";
 import type { AppData, Subject } from "./types";
 import { SubjectDetail, SubjectsList } from "./Subjects";
 import { ExamCard, NextTask, TodayStatsCard, TodayTab } from "./Today";
-import { ensureTasks, ymd } from "./schedule";
+import { ensureTasks, isLate, minOf, timerSec, ymd } from "./schedule";
 import { SettingsTab } from "./Settings";
 import { PlannerView } from "./Planner";
 import { StatsTab } from "./Stats";
@@ -116,7 +116,7 @@ export default function App() {
         {!reviewing && tab === "subjects" && !planning && open && (
           <>
             <div className="topbar"><button aria-label="رجوع" onClick={() => history.back()}>→ رجوع</button><span>{open.name}</span></div>
-            <SubjectDetail reviews={data.reviews} onReview={(it) => setData({ ...data, reviews: [...data.reviews, newCard(new Date(), open.id, `${open.name} — ${it.title}`, it.id)] })} subject={open} taken={data.subjects.filter((x) => x.id !== open.id).map((x) => x.name)} onChange={update}
+            <SubjectDetail info={{ studiedSec: data.logs.filter((l) => l.subjectId === open.id).reduce((a, l) => a + l.seconds, 0) + (data.timer?.subjectId === open.id ? timerSec(data.timer, now.getTime()) : 0), late: data.tasks.filter((t) => t.subjectId === open.id && isLate(t, todayKey, minOf(now))).length }} reviews={data.reviews} onReview={(it) => setData({ ...data, reviews: [...data.reviews, newCard(new Date(), open.id, `${open.name} — ${it.title}`, it.id)] })} subject={open} taken={data.subjects.filter((x) => x.id !== open.id).map((x) => x.name)} onChange={update}
               onDelete={() => { setData({ ...data, subjects: data.subjects.filter((x) => x.id !== open.id) }); history.back(); }} />
           </>
         )}
