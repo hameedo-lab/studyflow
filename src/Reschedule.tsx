@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { applyProposals, dailyLimit, proposeMakeup } from "./reschedule";
-import type { Options, Proposal, Unplaced } from "./reschedule";
+import { applyProposals, dailyLimit, proposeMakeup } from "./makeup";
+import type { Options, Proposal, Unplaced } from "./makeup";
 import { deleteTask, hm, isLate, minOf, toMin, ymd } from "./schedule";
 import type { Apply } from "./Today";
 import type { AppData } from "./types";

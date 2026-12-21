@@ -98,7 +98,7 @@ export function planWeek(d: AppData, pinnedIds: string[]): PlanResult {
 }
 
 /** Rows for applyImport: every slot of each planned weekday, so the whole day is replaced consistently. */
-export const planToRows = (plan: PlanResult): ParsedRow[] =>
+export const planToRows = (plan: { days: { weekday: number; slots: Slot[] }[] }): ParsedRow[] =>
   plan.days.flatMap((day) => day.slots.map((s) => ({
     id: s.id, weekday: day.weekday, date: null, start: s.start, end: s.end, kind: s.kind, subjectId: s.subjectId, title: s.title, raw: "", notes: [],
   })));

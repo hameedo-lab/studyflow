@@ -8,9 +8,9 @@ import type { AppData, TaskKind } from "./types";
 const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const SAMPLE = "السبت:\n2:30 - 4:00 رياضيات، الفصل الثاني\n4:00 - 4:15 استراحة\n4:15 - 5:25 فيزياء، الفصل الثالث\nالأحد:\n2:30 - 4:00 رياضيات، حل تمارين";
 
-export function ImportView({ data, now, apply, onClose }: { data: AppData; now: Date; apply: Apply; onClose: () => void }) {
+export function ImportView({ data, now, apply, onClose, initial, onBuild }: { data: AppData; now: Date; apply: Apply; onClose: () => void; initial?: ParseResult; onBuild?: (text: string) => void }) {
   const [text, setText] = useState("");
-  const [res, setRes] = useState<ParseResult | null>(null);
+  const [res, setRes] = useState<ParseResult | null>(initial ?? null);
   const [mode, setMode] = useState<"replace" | "add">("replace");
   const [err, setErr] = useState("");
   const rows = res?.rows ?? [];
@@ -65,6 +65,7 @@ export function ImportView({ data, now, apply, onClose }: { data: AppData; now: 
           <b>لم أستطع قراءة أي موعد.</b>
           <span className="muted">أحتاج في كل سطر وقتًا بصيغة «من - إلى» مع اسم المادة، تحت اسم اليوم، مثل:</span>
           <span className="muted" dir="rtl" style={{ whiteSpace: "pre-line" }}>{SAMPLE}</span>
+          {onBuild && text.trim() && <div className="actions"><button className="primary" onClick={() => onBuild(text)}>هذا وصف لاحتياجاتي؟ افتح منشئ الجداول</button></div>}
         </div>
       )}
       {rows.length > 0 && <div className="form">

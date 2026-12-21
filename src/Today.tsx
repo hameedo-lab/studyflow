@@ -5,6 +5,8 @@ import { KIND_LABEL, TASK_STATUS_LABEL, uid } from "./types";
 import type { AppData, Task, TaskStatus } from "./types";
 import { ImportView } from "./ImportView";
 import { MakeupView } from "./Reschedule";
+import { BuilderView } from "./Builder";
+import type { ParseResult } from "./importer";
 import { itemOf, setTaskItem, suggestItem } from "./chapterlink";
 
 export type Apply = (f: (d: AppData) => AppData) => void;
@@ -148,16 +150,20 @@ export function TodayTab({ data, now, apply, onResched, onPick, onProgress }: { 
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [showMakeup, setShowMakeup] = useState(false);
+  const [builder, setBuilder] = useState<string | null>(null);
+  const [importInit, setImportInit] = useState<ParseResult | undefined>(undefined);
   const today = ymd(now);
   const list = data.tasks.filter((t) => t.date === today).sort(byStart);
   const makeup = data.tasks.filter((t) => t.date < today && isLate(t, today, minOf(now))).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   const lateAll = data.tasks.filter((t) => isLate(t, today, minOf(now)));
   if (showMakeup) return <MakeupView data={data} now={now} apply={apply} onClose={() => setShowMakeup(false)} />;
-  if (importing) return <ImportView data={data} now={now} apply={apply} onClose={() => setImporting(false)} />;
+  if (builder !== null) return <BuilderView data={data} apply={apply} initialText={builder} onClose={() => setBuilder(null)} onEdit={(rows) => { setImportInit({ rows, unparsed: [], notes: ["جدول مولَّد من منشئ الجداول: عدّله ثم اعتمده."] }); setBuilder(null); setImporting(true); }} />;
+  if (importing) return <ImportView data={data} now={now} apply={apply} initial={importInit} onBuild={(t) => { setImporting(false); setImportInit(undefined); setBuilder(t); }} onClose={() => { setImporting(false); setImportInit(undefined); }} />;
   return (
     <>
       <h1 className="page">مهام اليوم</h1>
       <button className="add" style={{ marginTop: 0, marginBottom: 16 }} onClick={() => setImporting(true)}>استيراد جدول من نص</button>
+      <button className="add" style={{ marginTop: 0, marginBottom: 16 }} onClick={() => setBuilder("")}>منشئ الجداول الذكي</button>
       {lateAll.length > 0 && <button className="add" style={{ marginTop: 0, marginBottom: 16 }} onClick={() => setShowMakeup(true)}>اقتراح جدول تعويضي ({lateAll.length} متأخرة)</button>}
       {list.length === 0 && <p className="muted">لا توجد مهام مجدولة لهذا اليوم. أضف مهامك بنفسك، مثل الاختبار الأسبوعي والمراجعة.</p>}
       {list.map((t) => <TaskRow key={t.id} t={t} data={data} today={today} apply={apply} onResched={onResched} onPick={onPick} onProgress={onProgress} />)}

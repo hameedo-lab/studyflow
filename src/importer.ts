@@ -16,7 +16,7 @@ export interface ParsedRow {
 }
 export interface ParseResult { rows: ParsedRow[]; unparsed: string[]; notes: string[] }
 
-const norm = (s: string) =>
+export const norm = (s: string) =>
   s.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
@@ -42,7 +42,7 @@ const RANGE = new RegExp(`${TOK}\\s*(?:-|الى|إلى|حتى)\\s*${TOK}`);
 const pad = (n: number) => String(n).padStart(2, "0");
 const hm = (min: number) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
 
-function strip(w: string): string[] {
+export function strip(w: string): string[] {
   const n = norm(w).replace(/[^\u0621-\u064Aa-z0-9]/g, "");
   const noAl = n.startsWith("ال") ? n.slice(2) : n;
   const noW = noAl.startsWith("و") ? noAl.slice(1) : noAl;
@@ -88,7 +88,7 @@ function parseDate(line: string, today: Date): { date: string | null; rest: stri
   return { date: null, rest: line };
 }
 
-function findDay(words: string[]): { idx: number; weekday: number } | null {
+export function findDay(words: string[]): { idx: number; weekday: number } | null {
   for (let i = 0; i < words.length; i++) for (const c of strip(words[i])) if (c in DAYS) return { idx: i, weekday: DAYS[c] };
   return null;
 }
@@ -96,7 +96,7 @@ function findDay(words: string[]): { idx: number; weekday: number } | null {
 
 const BIDI = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 /** Normalises pasted text: hidden direction marks, odd spaces, arrows and dashes, emoji, Arabic digits, AM/PM, "الساعة". */
-function clean(text: string): string {
+export function clean(text: string): string {
   return digits(text)
     .replace(BIDI, "")
     .replace(/[\u00A0\u202F]/g, " ")
@@ -145,15 +145,20 @@ function logicalLines(text: string): string[] {
   return out;
 }
 
-export function parseSchedule(text: string, subjects: Subject[], template: Slot[], today: Date): ParseResult {
-  const win: [number, number] = template.length
-    ? [Math.min(...template.map((s) => toMin(s.start))), Math.max(...template.map((s) => toMin(s.end)))]
-    : [780, 1440];
+export function aliasMap(subjects: Subject[]): Map<string, string> {
   const aliases = new Map<string, string>();
   for (const s of subjects) {
     for (const a of ALIASES[s.id] ?? []) aliases.set(a, s.id);
     for (const c of strip(s.name)) if (c.length > 2) aliases.set(c, s.id);
   }
+  return aliases;
+}
+
+export function parseSchedule(text: string, subjects: Subject[], template: Slot[], today: Date): ParseResult {
+  const win: [number, number] = template.length
+    ? [Math.min(...template.map((s) => toMin(s.start))), Math.max(...template.map((s) => toMin(s.end)))]
+    : [780, 1440];
+  const aliases = aliasMap(subjects);
   const rows: ParsedRow[] = [];
   const unparsed: string[] = [];
   let cur: { weekday: number | null; date: string | null } = { weekday: null, date: null };
@@ -240,12 +245,12 @@ export function validateRows(rows: ParsedRow[]): { errors: Record<string, string
 }
 
 /** Applies approved rows. Weekly rows change the weekly template (from tomorrow); dated rows become one-off tasks. */
-export function applyImport(d: AppData, rows: ParsedRow[], mode: "replace" | "add", now: Date): AppData {
+export function applyImport(d: AppData, rows: ParsedRow[], mode: "replace" | "add", now: Date, clear: number[] = []): AppData {
   const today = ymd(now);
   const weekly = rows.filter((r) => r.weekday !== null && !r.date);
   const dated = rows.filter((r) => r.date);
   const wdOf = (date: string) => new Date(date + "T00:00:00").getDay();
-  const affected = new Set(weekly.map((r) => r.weekday as number));
+  const affected = new Set([...weekly.map((r) => r.weekday as number), ...(mode === "replace" ? clear : [])]);
   const newSlots: Slot[] = weekly.map((r) => ({ id: uid("w"), weekday: r.weekday as number, start: r.start, end: r.end, kind: r.kind, subjectId: r.subjectId, title: r.title.trim() || (d.subjects.find((s) => s.id === r.subjectId)?.name ?? "") }));
   let template = d.template, tasks = d.tasks, gen = d.generatedDates;
   if (mode === "replace" && affected.size) {
